@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BO-FBB 2026 Executive Dashboard Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', 'Sarabun', sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+      margin: 0;
+      padding: 0;
+    }
+    iframe {
+      border: none;
+      width: 100%;
+      height: calc(100vh - 56px);
+      display: block;
+      background: #f5f7fb;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-100">
+
+  <!-- Login Screen -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white text-slate-800 rounded-2xl shadow-2xl p-8 space-y-6 border border-slate-200">
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-lg">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <h1 class="text-2xl font-extrabold text-slate-900">BO-FBB 2026 Portal</h1>
+        <p class="text-xs text-slate-500">Incident Ticket &amp; Planwork Activity Dashboard<br/>กรุณากรอก Team Passcode เพื่อถอดรหัสและเข้าดูข้อมูล</p>
+      </div>
+
+      <form id="loginForm" onsubmit="handleUnlock(event)" class="space-y-4">
+        <div>
+          <label for="passcodeInput" class="block text-xs font-bold text-slate-700 mb-1.5">Team Passcode</label>
+          <div class="relative">
+            <input
+              id="passcodeInput"
+              type="password"
+              required
+              autocomplete="current-password"
+              placeholder="กรอกรหัสผ่านทีม..."
+              class="w-full px-4 py-3 rounded-xl border border-slate-300 text-slate-900 font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
+            />
+            <button type="button" onclick="toggleShowPw()" class="absolute right-3 top-3 text-xs text-slate-400 hover:text-slate-600 font-semibold">Show</button>
+          </div>
+        </div>
+
+        <div id="errorBox" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold"></div>
+
+        <button
+          id="unlockBtn"
+          type="submit"
+          class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2"
+        >
+          <span id="unlockBtnText">🔓 เข้าสู่ระบบ (Unlock Dashboard)</span>
+        </button>
+      </form>
+
+      <div class="pt-3 border-t border-slate-100 text-[11px] text-center text-slate-400">
+        Protected with AES-256-GCM Client-Side Encryption &bull; Updated: <span id="portalUpdatedAt">2026-12-16 17:37</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Portal App (Hidden until unlocked) -->
+  <div id="portalApp" class="hidden min-h-screen flex flex-col">
+    <!-- Top Navigation Bar -->
+    <header class="h-14 bg-slate-900 border-b border-slate-700/80 px-4 flex items-center justify-between gap-3 shrink-0 shadow-md">
+      <div class="flex items-center gap-3">
+        <span class="font-extrabold text-white text-sm md:text-base tracking-tight flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          BO-FBB 2026 Portal
+        </span>
+        <nav class="flex items-center gap-1.5 ml-2">
+          <button onclick="switchApp('ticket')" id="nav-ticket" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white transition-colors">
+            🎫 Incident &amp; Problem Ticket
+          </button>
+          <button onclick="switchApp('planwork')" id="nav-planwork" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition-colors">
+            🛠️ Planwork Activity
+          </button>
+        </nav>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="hidden sm:inline text-[11px] text-slate-400">Updated: 2026-12-16 17:37</span>
+        <button onclick="logout()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white border border-slate-700 transition-colors">
+          🔒 Lock
+        </button>
+      </div>
+    </header>
+
+    <!-- Dashboard Frame -->
+    <main class="flex-1 bg-slate-100">
+      <iframe id="frame-ticket" title="BO-FBB 2026 Ticket Dashboard"></iframe>
+      <iframe id="frame-planwork" title="BO-FBB 2026 Planwork Dashboard" class="hidden"></iframe>
+    </main>
+  </div>
+
+  <script>
+    const SESSION_KEY = 'bofbb_2026_passcode';
+    let unlocked = false;
+
+    function toggleShowPw() {
+      const inp = document.getElementById('passcodeInput');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    function b64ToBytes(b64) {
+      const bin = atob(b64);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return arr;
+    }
+
+    async function decryptPayload(encObj, passcode) {
+      const enc = new TextEncoder();
+      const salt = b64ToBytes(encObj.salt);
+      const iv = b64ToBytes(encObj.iv);
+      const ct = b64ToBytes(encObj.ct);
+
+      const baseKey = await crypto.subtle.importKey(
+        'raw',
+        enc.encode(passcode),
+        { name: 'PBKDF2' },
+        false,
+        ['deriveKey']
+      );
+
+      const aesKey = await crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations: encObj.iter || 100000, hash: 'SHA-256' },
+        baseKey,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['decrypt']
+      );
+
+      const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, ct);
+      return new TextDecoder().decode(plainBuf);
+    }
+
+    async function unlockWithPasscode(passcode) {
+      const errBox = document.getElementById('errorBox');
+      const btn = document.getElementById('unlockBtn');
+      const btnTxt = document.getElementById('unlockBtnText');
+      errBox.classList.add('hidden');
+      btn.disabled = true;
+      btnTxt.textContent = '⏳ กำลังถอดรหัสข้อมูล...';
+
+      try {
+        const [tRes, pRes] = await Promise.all([
+          fetch('ticket.enc?v=' + Date.now()),
+          fetch('planwork.enc?v=' + Date.now())
+        ]);
+        if (!tRes.ok || !pRes.ok) {
+          throw new Error('ไม่พบไฟล์ข้อมูลเข้ารหัส (ticket.enc / planwork.enc) — กรุณาเปิดผ่าน GitHub Pages หรือ Web Server');
+        }
+        const [tEnc, pEnc] = await Promise.all([tRes.json(), pRes.json()]);
+        const [ticketHtml, planworkHtml] = await Promise.all([
+          decryptPayload(tEnc, passcode),
+          decryptPayload(pEnc, passcode)
+        ]);
+
+        document.getElementById('frame-ticket').srcdoc = ticketHtml;
+        document.getElementById('frame-planwork').srcdoc = planworkHtml;
+
+        sessionStorage.setItem(SESSION_KEY, passcode);
+        unlocked = true;
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('portalApp').classList.remove('hidden');
+      } catch (err) {
+        sessionStorage.removeItem(SESSION_KEY);
+        errBox.textContent = err.name === 'OperationError'
+          ? 'รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้งครับ'
+          : ('เกิดข้อผิดพลาด: ' + err.message);
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btnTxt.textContent = '🔓 เข้าสู่ระบบ (Unlock Dashboard)';
+      }
+    }
+
+    function handleUnlock(e) {
+      e.preventDefault();
+      const pw = document.getElementById('passcodeInput').value.trim();
+      if (!pw) return;
+      unlockWithPasscode(pw);
+    }
+
+    function switchApp(app) {
+      document.getElementById('frame-ticket').classList.toggle('hidden', app !== 'ticket');
+      document.getElementById('frame-planwork').classList.toggle('hidden', app !== 'planwork');
+      document.getElementById('nav-ticket').className = app === 'ticket'
+        ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white transition-colors'
+        : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition-colors';
+      document.getElementById('nav-planwork').className = app === 'planwork'
+        ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white transition-colors'
+        : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition-colors';
+    }
+
+    function logout() {
+      sessionStorage.removeItem(SESSION_KEY);
+      document.getElementById('frame-ticket').srcdoc = '';
+      document.getElementById('frame-planwork').srcdoc = '';
+      document.getElementById('passcodeInput').value = '';
+      document.getElementById('portalApp').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+      unlocked = false;
+    }
+
+    // Auto-unlock if already logged in during this browser session
+    window.addEventListener('DOMContentLoaded', () => {
+      const saved = sessionStorage.getItem(SESSION_KEY);
+      if (saved) unlockWithPasscode(saved);
+    });
+  </script>
+</body>
+</html>
